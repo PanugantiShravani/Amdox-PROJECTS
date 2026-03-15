@@ -1,0 +1,436 @@
+package com.TaskMange.Entity;
+
+import javax.persistence.*;
+
+import com.TaskManage.Enum.Role;
+
+import lombok.*;
+
+@Entity
+@Table(name="user-auth")
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Getter
+@Setter
+@Builder
+
+public class UserAuth {
+	
+	@Id
+	@GeneratedValue(strategy=GenerationType.IDENTITY)
+	
+	private Long id;
+	@Column(nullable=false)
+	private String userName;
+	
+	@Column(unique=true,nullable=false)
+	private String userOffialEmail;
+	
+	@Column(nullable=false)
+	private String password;
+	@Enumerated(EnumType.STRING)
+	private Role role;
+	
+	
+//	public UserAuth() {}//NoArgsConstructor
+//	public UserAuth(Long id,String userName,String userOffialEmail,String password,Role role) {
+//		this.id=id;
+//		this.userName=userName;
+//		this.userOffialEmail=userOffialEmail;
+//		this.password=password;
+//		this.role=role;
+//		
+//	}
+	
+	public Long getId() {
+		return id;
+	}
+	public void setId(Long id) {
+		this.id = id;
+	}
+	public String getUserName() {
+		return userName;
+	}
+	public void setUserName(String userName) {
+		this.userName = userName;
+	}
+	public String getUserOffialEmail() {
+		return userOffialEmail;
+	}
+	public void setUserOffialEmail(String userOffialEmail) {
+		this.userOffialEmail = userOffialEmail;
+	}
+	public String getPassword() {
+		return password;
+	}
+	public void setPassword(String password) {
+		this.password = password;
+	}
+	public Role getRole() {
+		return role;
+	}
+	public void setRole(Role role) {
+		this.role = role;
+	}
+	
+	
+	
+	
+
+}
+
+
+
+
+package com.TaskManage.Enum;
+
+public enum Role {
+
+	ADMIN,MANAGER,DEVELOPER,TESTER
+}
+
+
+
+
+package com.TaskMange.DTO;
+
+import com.TaskManage.Enum.Role;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Getter
+@Setter
+@Builder
+public class RegisterRequestDTO {
+	
+	public String userName;
+	public String userOfficialEmail;
+	public String password;
+	public Role role;
+	
+	
+
+}
+
+
+
+package com.TaskMange.DTO;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Getter
+@Setter
+@Builder
+public class LoginRequestDTO {
+	public String userOfficialEmail;
+	public String password;
+	
+
+}
+
+
+package com.TaskMange.DTO;
+
+public class AuthResponseDTO {
+	
+	private String token;
+	private String message;
+	
+	public AuthResponseDTO() {}
+	public AuthResponseDTO(String token,String message) {
+		this.token=token;
+		this.message=message;
+	}
+	
+	
+	public String getToken() {
+		return token;
+	}
+	public void setToken(String token) {
+		this.token = token;
+	}
+	public String getMessage() {
+		return message;
+	}
+	public void setMessage(String message) {
+		this.message = message;
+	}
+	
+	
+
+}
+
+
+
+
+
+package com.TaskManage.Enum;
+
+public enum Permission {
+
+	ISSUE_VIEW,ISSUE_EDIT,ISSUE_CREATE,ISSUE_DELETE,COMMENT_ADD,COMMENT_DELETE,USER_MANAGE
+}
+
+
+
+package com.TaskMange.Repository;
+
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import com.TaskMange.Entity.UserAuth;
+
+@Repository
+public interface UserAuthRepository extends JpaRepository<UserAuth,Long> {
+	
+	Optional<UserAuth>findByUserOfficialEmail(String userOfficialEmail);
+
+}
+
+
+
+
+
+
+package com.TaskMange.Security;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+import com.TaskManage.Enum.Permission;
+import com.TaskManage.Enum.Role;
+
+public class RolePermissionConfig {
+	
+	public static Map<Role,Set<Permission>>getRoleBasedPermissions(){
+		
+		Map<Role,Set<Permission>> map=new HashMap<>();
+		
+		map.put(Role.ADMIN, new HashSet<>(Arrays.asList(Permission.ISSUE_VIEW,
+				                                        Permission.ISSUE_CREATE,
+				                                        Permission.ISSUE_EDIT,
+				                                        Permission.ISSUE_DELETE,
+				                                        Permission.COMMENT_ADD,
+				                                        Permission.COMMENT_DELETE,
+				                                        Permission.USER_MANAGE)));
+		
+		
+		map.put(Role.MANAGER, new HashSet<>(Arrays.asList(Permission.ISSUE_VIEW,
+				                                          Permission.ISSUE_CREATE,
+				                                          Permission.ISSUE_EDIT,
+				                                          Permission.COMMENT_ADD)));
+		
+		map.put(Role.DEVELOPER,new HashSet<>(Arrays.asList(Permission.ISSUE_VIEW,
+				                                           Permission.ISSUE_EDIT,
+				                                           Permission.COMMENT_ADD) ));
+		
+		map.put(Role.TESTER,new HashSet<>(Arrays.asList(Permission.ISSUE_VIEW,
+				                                        Permission.COMMENT_ADD)) );
+		
+		return map;
+	}
+
+}
+
+
+
+
+public JWTUtil() {
+		String secret = System.getenv("JWT_SECRET");
+		if(secret ==null || secret.isEmpty()) {
+			secret = "Replace This with Very Secret Key";
+			
+		}
+		key = Keys.hmacShaKeyFor(secret.getBytes());
+	}
+	
+	public String generateToken(UserAuth user) {
+		Set<Permission> permission = RolePermissionConfig.getRoleBasedPermissions().get(user.getRole());
+		
+		return Jwts.builder()
+				.setSubject(user.getUserOffialEmail())
+				.claim("role", user.getRole().name())
+				.claim("permission", permission.stream().map(Enum::name).collect(Collectors.toList()))
+				.setIssuedAt(new Date())
+				.setExpiration(new Date(System.currentTimeMillis()+expireToken))
+				.signWith(SignatureAlgorithm.HS256,key ).compact();
+	}
+	
+	public boolean validToken(String token) {
+		try {
+			Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token);
+			return true;
+		} catch (Exception e) {
+			return false;
+		}
+		
+	}
+	
+	public Claims getClaims(String token) {
+		return Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token).getBody();
+	}
+	
+	public String getUserEmail(String token) {
+		return getClaims(token).getSubject();
+	}
+
+}
+
+
+
+
+package com.TaskMange.Security;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+public class SecurityConfig {
+
+	@Bean
+	public PasswordEncoder passwordEncoder() {
+		return new  BCryptPasswordEncoder();
+	}
+	
+	
+	@Bean
+	public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
+		return config.getAuthenticationManager();
+		
+	}
+	
+	@Bean
+	public SecurityFilterChain filterChain(HttpSecurity http ) throws Exception {
+		
+		http.csrf(csrf -> csrf.disable())
+		.authorizeHttpRequests(auth -> auth
+				.requestMatchers("/api/Authentication ")
+				.permitAll()
+				.anyRequest()
+				.authenticated());
+		return http.build();
+	}
+	
+}
+
+
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class UserAuthService {
+	
+	@Autowired
+	private UserAuthRepository userRepo;
+	
+	@Autowired
+	private PasswordEncoder passwordEncoder;
+	
+	@Autowired
+	private JWTUtil jwtUtil;
+	
+	
+	public void register(RegisterRequestDTO register) {
+		
+//		 if(userRepo.findByUserOfficialEmail(register.userOfficialEmail).isPresent()) {
+//			  throw new RuntimeException("User already exist");
+//		  }
+		UserAuth user = new UserAuth();
+		
+		user.setUserName(register.userName);
+		user.setUserOffialEmail(register.userOfficialEmail);
+		user.setPassword(passwordEncoder.encode(register.password));
+		user.setRole(Role.valueOf(register.role.name()));
+//		user.setRole(register.role);
+		
+	  userRepo.save(user);
+	  
+	  if(userRepo.findByUserOfficialEmail(register.userOfficialEmail).isPresent()) {
+		  throw new RuntimeException("User already exist");
+	  }
+	  
+	}
+	
+	public AuthResponseDTO login(LoginRequestDTO login ) {
+		UserAuth user = userRepo.findByUserOfficialEmail(login.userOfficialEmail).orElseThrow(()-> new RuntimeException("User not found"));
+		
+		if(!passwordEncoder.matches(login.password, user.getPassword())) {
+			throw new RuntimeException("Invalid credential");
+			
+		}
+		
+		String token = jwtUtil.generateToken(user);
+		
+		return new AuthResponseDTO(token,"Login successful");
+	}
+
+}
+
+
+
+package com.TaskMange.Controller;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.TaskMange.DTO.AuthResponseDTO;
+import com.TaskMange.DTO.LoginRequestDTO;
+import com.TaskMange.DTO.RegisterRequestDTO;
+import com.TaskMange.Service.UserAuthService;
+
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/api/Authentication")
+@RequiredArgsConstructor
+public class UserAuthController {
+	
+	@Autowired
+	private UserAuthService userService;
+	
+	@PostMapping("/register")
+	public ResponseEntity<String>register(@RequestBody RegisterRequestDTO register){
+		userService.register(register);
+		return ResponseEntity.ok("Register successful");
+	}
+	
+	@PostMapping("/login")
+	public ResponseEntity<AuthResponseDTO>login(@RequestBody LoginRequestDTO login){
+		return ResponseEntity.ok(userService.login(login));
+	}
+
+}

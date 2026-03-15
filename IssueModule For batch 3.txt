@@ -1,0 +1,641 @@
+package com.TaskMange.Entity;
+
+import java.time.LocalDateTime;
+
+import javax.persistence.*;
+
+import com.TaskManage.Enum.IssuePriyority;
+import com.TaskManage.Enum.IssueStatus;
+import com.TaskManage.Enum.IssueType;
+
+import lombok.*;
+
+@Entity
+@Table(name="issues")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class Issue {
+	
+	@Id
+	@GeneratedValue(strategy=GenerationType.IDENTITY)
+	private Long id;
+	
+	@Column(nullable=false)
+	private String issueTitle;
+	
+	@Column(unique=true,nullable=false)
+	private String issueKey;
+	
+	@Column(length=2000)
+	private String issueDescription;
+	
+	@Enumerated(EnumType.STRING)
+	private IssueType issueType;
+	
+	@Enumerated(EnumType.STRING)
+	private IssueStatus issueStatus;
+	
+	@Enumerated(EnumType.STRING)
+	private IssuePriyority priyority;
+	
+	
+	private String assignedEmail;
+	private String reporterEmail;
+	
+	private LocalDateTime createdAt= LocalDateTime.now();
+	private LocalDateTime updatedAt= LocalDateTime.now();
+	private LocalDateTime dueDate;
+	
+	private Long sprintId;
+	private Long epicId;
+	
+	public Long getId() {
+		return id;
+	}
+	public void setId(Long id) {
+		this.id = id;
+	}
+	public String getIssueTitle() {
+		return issueTitle;
+	}
+	public void setIssueTitle(String issueTitle) {
+		this.issueTitle = issueTitle;
+	}
+	public String getIssueKey() {
+		return issueKey;
+	}
+	public void setIssueKey(String issueKey) {
+		this.issueKey = issueKey;
+	}
+	public String getIssueDescription() {
+		return issueDescription;
+	}
+	public void setIssueDescription(String issueDescription) {
+		this.issueDescription = issueDescription;
+	}
+	public IssueType getIssueType() {
+		return issueType;
+	}
+	public void setIssueType(IssueType issueType) {
+		this.issueType = issueType;
+	}
+	public IssueStatus getIssueStatus() {
+		return issueStatus;
+	}
+	public void setIssueStatus(IssueStatus issueStatus) {
+		this.issueStatus = issueStatus;
+	}
+	public IssuePriyority getPriyority() {
+		return priyority;
+	}
+	public void setPriyority(IssuePriyority priyority) {
+		this.priyority = priyority;
+	}
+	public String getAssignedEmail() {
+		return assignedEmail;
+	}
+	public void setAssignedEmail(String assignedEmail) {
+		this.assignedEmail = assignedEmail;
+	}
+	public String getReporterEmail() {
+		return reporterEmail;
+	}
+	public void setReporterEmail(String reporterEmail) {
+		this.reporterEmail = reporterEmail;
+	}
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+	public LocalDateTime getUpdatedAt() {
+		return updatedAt;
+	}
+	public void setUpdatedAt(LocalDateTime updatedAt) {
+		this.updatedAt = updatedAt;
+	}
+	public LocalDateTime getDueDate() {
+		return dueDate;
+	}
+	public void setDueDate(LocalDateTime dueDate) {
+		this.dueDate = dueDate;
+	}
+	public Long getSprintId() {
+		return sprintId;
+	}
+	public void setSprintId(Long sprintId) {
+		this.sprintId = sprintId;
+	}
+	public Long getEpicId() {
+		return epicId;
+	}
+	public void setEpicId(Long epicId) {
+		this.epicId = epicId;
+	}
+	
+	
+	
+	
+	
+
+}
+
+
+
+package com.TaskManage.Enum;
+
+public enum IssueType {
+TASKS,BUGS,STORIES,EPICS,SUB_TASKS
+}
+
+
+package com.TaskManage.Enum;
+
+public enum IssueStatus {
+
+	OPEN,TODO,IN_PROGRESS,IN_REVIEW,DONE,CLOSED,REOPEN,BLOCK
+}
+
+
+package com.TaskManage.Enum;
+
+public enum IssuePriyority {
+	LOW,MEDIUM,HIGH,CRITICAL
+
+}
+
+
+package com.TaskManage.Enum;
+
+public enum SprintState {
+
+	PLANNED,ACTIVE,COMPLETED,DISOLVE
+}
+
+
+
+
+package com.TaskMange.Entity;
+
+import java.time.LocalDateTime;
+
+import javax.persistence.*;
+
+@Entity
+@Table(name="issue-comments" ,indexes = { 
+		@Index(name="idx_comment_issue",columnList="issue_id")})
+
+public class IssueComment {
+
+	@Id
+	@GeneratedValue(strategy=GenerationType.IDENTITY)
+	private Long id;
+	
+	@Column(name="issue_id",nullable=false)
+	private Long issueId;
+	
+	@Column(unique=true,nullable=false)
+	private String authorEmail;
+	
+	@Column(length=5000)
+	private String body;
+	
+	private LocalDateTime createdAt= LocalDateTime.now();
+
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public Long getIssueId() {
+		return issueId;
+	}
+
+	public void setIssueId(Long issueId) {
+		this.issueId = issueId;
+	}
+
+	public String getAuthorEmail() {
+		return authorEmail;
+	}
+
+	public void setAuthorEmail(String authorEmail) {
+		this.authorEmail = authorEmail;
+	}
+
+	public String getBody() {
+		return body;
+	}
+
+	public void setBody(String body) {
+		this.body = body;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+	
+	
+	
+	
+}
+
+
+
+
+package com.TaskMange.Entity;
+
+import java.time.LocalDateTime;
+
+import javax.persistence.*;
+
+import com.TaskManage.Enum.SprintState;
+
+import lombok.*;
+
+@Entity
+@Table(name="sprints")
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class Sprint {
+	
+	@Id
+	@GeneratedValue(strategy=GenerationType.IDENTITY)
+	private Long id;
+	
+	private String sprintName;
+	
+	private LocalDateTime startDate;
+	private LocalDateTime endDate;
+	
+	@Enumerated(EnumType.STRING)
+	private SprintState state;
+	
+	@Column(length=2000)
+	private String sprintDescription;
+	
+	private LocalDateTime createdAt = LocalDateTime.now();
+
+	
+	public Long getId() {
+		return id;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public String getSprintName() {
+		return sprintName;
+	}
+
+	public void setSprintName(String sprintName) {
+		this.sprintName = sprintName;
+	}
+
+	public LocalDateTime getStartDate() {
+		return startDate;
+	}
+
+	public void setStartDate(LocalDateTime startDate) {
+		this.startDate = startDate;
+	}
+
+	public LocalDateTime getEndDate() {
+		return endDate;
+	}
+
+	public void setEndDate(LocalDateTime endDate) {
+		this.endDate = endDate;
+	}
+
+	public SprintState getState() {
+		return state;
+	}
+
+	public void setState(SprintState state) {
+		this.state = state;
+	}
+
+	public String getSprintDescription() {
+		return sprintDescription;
+	}
+
+	public void setSprintDescription(String sprintDescription) {
+		this.sprintDescription = sprintDescription;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setCreatedAt(LocalDateTime createdAt) {
+		this.createdAt = createdAt;
+	}
+	
+	
+	
+
+}
+
+
+
+package com.TaskMange.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import com.TaskManage.Enum.IssueStatus;
+import com.TaskMange.Entity.Issue;
+
+@Repository
+public interface IssueRepository extends JpaRepository<Issue,Long>{
+	Optional<Issue>findByIssueKey(String issueKey);
+	List<Issue>findByAssignedEmail(String assignedEmail);
+	List<Issue>findBySprintId(Long sprintId);
+	List<Issue>findByIssueStatus(IssueStatus issueStatus);
+
+}
+
+
+package com.TaskMange.Repository;
+
+import java.util.List;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import com.TaskMange.Entity.IssueComment;
+
+@Repository
+public interface IssueCommentRepository extends JpaRepository<IssueComment,Long> {
+	List<IssueComment>findByIssueOrderByCreatedAt(Long issueId);
+
+}
+
+
+
+package com.TaskMange.Repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import com.TaskMange.Entity.Sprint;
+
+@Repository
+public interface SprintRepository extends JpaRepository<Sprint,Long> {
+
+}
+
+
+package com.TaskMange.Service;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.TaskManage.Enum.IssueStatus;
+import com.TaskMange.DTO.IssueDTO;
+import com.TaskMange.Entity.Issue;
+import com.TaskMange.Entity.IssueComment;
+import com.TaskMange.Entity.Sprint;
+import com.TaskMange.Repository.IssueCommentRepository;
+import com.TaskMange.Repository.IssueRepository;
+import com.TaskMange.Repository.SprintRepository;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class IssueService {
+	
+	@Autowired
+	private IssueRepository issueRepo;
+	
+	@Autowired
+	private IssueCommentRepository issueCommentRepo;
+	
+	@Autowired
+	private SprintRepository sprintRepo;
+	
+	
+	
+	
+	private String generateIssueKey(Long id) {
+		return "PROJECT_"+id;
+	}
+	
+	@Transactional
+	public IssueDTO createIssue(IssueDTO dto) {
+		
+		Issue issue = new Issue();
+		issue.setIssueKey(generateIssueKey(issue.getId()));
+		issue.setIssueTitle(dto.issueTitle);
+		issue.setIssueDescription(dto.issueDescription);
+		issue.setIssueType(dto.issueType);
+		issue.setPriyority(dto.priyority);
+		issue.setIssueStatus(dto.issueStatus);
+		issue.setAssignedEmail(dto.assignedEmail);
+		issue.setReporterEmail(dto.reporterEmail);
+		issue.setDueDate(dto.dueDate);
+		
+		
+		issueRepo.save(issue);
+		
+		return toDTO(issue);
+		
+		
+	}
+	@Transactional
+	public IssueComment addComment(Long issueId,String authorEmail,String body) {
+		Issue iss= issueRepo.findById(issueId).orElseThrow(()-> new RuntimeException("Issue not found"));
+		
+		IssueComment comment = new IssueComment();
+		comment.setIssueId(issueId);
+		comment.setAuthorEmail(authorEmail);
+		comment.setBody(body);
+		
+		issueCommentRepo.save(comment);
+		
+		return comment;
+	}
+	
+	public IssueDTO getById(Long id) {
+		Issue issue = issueRepo.findById(id).orElseThrow(()-> new RuntimeException("Issue not found"));
+		return toDTO(issue);
+	}
+	
+	public List<IssueDTO>getByAssignedEmail(String userOfficialEmail){
+		return issueRepo.findByAssignedEmail(userOfficialEmail).stream().map(this::toDTO).collect(Collectors.toList());
+	}
+	
+	public List<IssueDTO>getBySprint(Long sprintId){
+		return issueRepo.findBySprintId(sprintId).stream().map(this::toDTO).collect(Collectors.toList());
+	}
+	
+	@Transactional
+	public IssueDTO updateIssuStatus(Long id,IssueStatus status,String performBy) {
+		Issue issue= issueRepo.findById(id).orElseThrow(()-> new RuntimeException("Issue not found"));
+		
+		IssueStatus newStatus;
+		try {
+			newStatus=IssueStatus.valueOf(String.valueOf(status).toUpperCase().trim());
+		} catch (Exception e) {
+			throw new RuntimeException("Invalid status" +status);
+			
+		}
+		
+		issue.setIssueStatus(newStatus);
+		issue.getUpdatedAt();
+		
+		return toDTO(issue);
+		
+		
+	}
+	
+	@Transactional
+	public Sprint createSprint(Sprint sprint) {
+		return sprintRepo.save(sprint);
+	}
+	
+	
+	
+	public List<IssueDTO> search(Map<String,String> filters){
+		
+		if(filters.containsKey("assignee")) {
+			
+			return getByAssignedEmail(filters.get("assignee"));
+		}
+		
+		if(filters.containsKey("sprint")) {
+			Long sprintId=Long.valueOf(filters.get("sprint"));
+			return issueRepo.findBySprintId(sprintId).stream().map(this::toDTO).collect(Collectors.toList());
+		}
+		
+		if(filters.containsKey("status")) {
+			IssueStatus status = IssueStatus.valueOf(filters.get("status"));
+			return issueRepo.findByIssueStatus(status).stream().map(this::toDTO).collect(Collectors.toList());
+		}
+		return issueRepo.findAll().stream().map(this::toDTO).collect(Collectors.toList());
+	}
+	
+	
+
+	
+
+	private IssueDTO toDTO(Issue issue) {
+		IssueDTO dto = new IssueDTO();
+		
+		dto.setId(issue.getId());
+		dto.setIssueKey(issue.getIssueKey());
+		dto.setIssueTitle(issue.getIssueTitle());
+		dto.setIssueDescription(issue.getIssueDescription());
+		dto.setIssueType(issue.getIssueType());
+		dto.setPriyority(issue.getPriyority());
+		dto.setIssueStatus(issue.getIssueStatus());
+		dto.setAssignedEmail(issue.getAssignedEmail());
+		dto.setReporterEmail(issue.getReporterEmail());
+		dto.setSprintId(issue.getSprintId());
+		dto.setEpicId(issue.getEpicId());
+		dto.setCreatedAt(issue.getCreatedAt());
+		dto.setUpdatedAt(issue.getUpdatedAt());
+		dto.setDueDate(issue.getDueDate());
+		
+		return dto;
+	}
+
+}
+
+
+
+package com.TaskMange.Controller;
+
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.TaskManage.Enum.IssueStatus;
+import com.TaskMange.DTO.IssueDTO;
+import com.TaskMange.Entity.IssueComment;
+import com.TaskMange.Service.IssueService;
+
+import lombok.AllArgsConstructor;
+
+@RestController
+@RequestMapping("api/issues")
+@AllArgsConstructor
+public class IssueController {
+	
+	@Autowired
+	private IssueService issueService;
+	
+	
+	@PostMapping("/create")
+	public ResponseEntity<IssueDTO>createIssue(@RequestBody IssueDTO issue){
+		return ResponseEntity.ok(issueService.createIssue(issue));
+	}
+	
+	@GetMapping("/{id}")
+	public ResponseEntity<IssueDTO>getById(@PathVariable Long id){
+		return ResponseEntity.ok(issueService.getById(id));
+	}
+	@GetMapping("/{email}")
+	public ResponseEntity<List<IssueDTO>> getByEmail(@PathVariable String userOfficialEmail){
+		return ResponseEntity.ok(issueService.getByAssignedEmail(userOfficialEmail));
+	}
+	
+	@PostMapping("/{id}/comment")
+	public ResponseEntity<IssueComment>addComment(@PathVariable Long id,
+			                                      @PathVariable String author,
+			                                      @PathVariable String body){
+		return ResponseEntity.ok(issueService.addComment(id, author, body));
+	}
+	
+	@GetMapping("/{sprintId}")
+	public ResponseEntity<List<IssueDTO>>getBySprint(@PathVariable Long sprintid){
+		return ResponseEntity.ok(issueService.getBySprint(sprintid));
+	}
+	
+	@PutMapping("/{id}/updateStatus")
+	public ResponseEntity<IssueDTO>updateStatus(@PathVariable Long id,
+			                                    @RequestParam IssueStatus status,
+			                                    @RequestParam String performBy){
+		return ResponseEntity.ok(issueService.updateIssuStatus(id, status, performBy));
+	}
+
+	@GetMapping("/search")
+	public ResponseEntity<List<IssueDTO>>search(@RequestParam Map<String ,String> filter){
+		return ResponseEntity.ok(issueService.search(filter));
+	}
+}
+

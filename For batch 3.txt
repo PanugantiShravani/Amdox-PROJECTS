@@ -1,0 +1,577 @@
+package com.TaskmanagementSystem.Service;
+
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.TaskmanagementSystem.Entity.Issue;
+import com.TaskmanagementSystem.Entity.Sprint;
+import com.TaskmanagementSystem.Enum.IssueStatus;
+import com.TaskmanagementSystem.Enum.SprintState;
+import com.TaskmanagementSystem.Repository.IssueRepository;
+import com.TaskmanagementSystem.Repository.SprintRepository;
+
+@Service
+public class ReportingService {
+	
+	@Autowired
+	private IssueRepository issueRepo;
+	@Autowired
+	private SprintRepository sprintRepo;
+	
+	
+	public Map<String,Object>burndown(Long sprintId){
+		
+		Sprint sprint = sprintRepo.findById(sprintId).orElseThrow(()-> new RuntimeException("sprint not found"));
+		List<Issue>issues=issueRepo.findBySprintId(sprintId);
+		
+		int totalTask=issues.size();
+		Map<String,Object> chart=new LinkedHashMap<>();
+		
+		LocalDateTime start = sprint.getStartDate();
+		LocalDateTime end=sprint.getEndDate()!=null? sprint.getEndDate():LocalDateTime.now();
+		
+		for(LocalDateTime date=start;!date.isAfter(end);date=date.plusDays(1) ) {
+			int done = (int)issues.stream().filter(i->"DONE".equals(i.getStatus().name())).count();
+			chart.put(date.toString(), totalTask-done);
+		}
+		
+		Map<String,Object>response= new HashMap<>();
+		response.put("sprintId", sprintId);
+		response.put("burnDown", chart);
+		
+		return response;
+	}
+	
+	
+	public Map<String,Object>velocity(Long projectId){
+		
+		List<Sprint>completedSprints=sprintRepo.findByProjectId(projectId) 
+				                               .stream()
+				                               .filter(s-> s.getState()==SprintState.COMPLETE).collect(Collectors.toList());
+		
+		Map<String,Integer>velocity= new LinkedHashMap<>();
+		for(Sprint sprint:completedSprints) {
+			int doneIssues=(int)issueRepo.findBySprintId(sprint.getId()).stream().filter(i-> i.getStatus()==IssueStatus.DONE).count();
+			
+			velocity.put(sprint.getSprintName(),doneIssues);
+		}
+		
+		Map<String,Object>response=new HashMap<>();
+		response.put("projectId", projectId);
+		response.put("velocity", velocity);
+		
+		return response;
+		
+		
+	}
+
+	
+	public Map<String,Object>sprintRepot(Long sprintId){
+		
+		List<Issue>issues= issueRepo.findBySprintId(sprintId);
+		
+		long completed= issues.stream().filter(i->i.getStatus()==IssueStatus.DONE).count();
+		
+		Map<String,Object> response= new HashMap<>();
+		response.put("totalIssues", issues.size());
+		response.put("completed", completed);
+		response.put("incomplete", issues.size()-completed);
+		return response;
+		
+	}
+	
+	
+	
+	public Map<String,Object>epicReport(Long epicId){
+		List<Issue> stories= issueRepo.findByEpicId(epicId);
+		
+		long completed= stories.stream().filter(i-> i.getStatus()==IssueStatus.DONE).count();
+		
+		int progress=stories.isEmpty() ?0 :(int)(completed*100/stories.size());
+		
+		Map<String,Object>response= new HashMap<>();
+		
+		response.put("epicId", epicId);
+		response.put("totalStories", stories.size());
+		response.put("completedStories", completed);
+		response.put("progressPercentage",progress );
+		
+		return response;
+	}
+	
+	
+	public Map<String,Object>workLoad(Long sprintId){
+		
+		List<Issue>issues=issueRepo.findBySprintId(sprintId) ;
+		
+		Map<String, Long>workload= issues.stream().collect(Collectors.groupingBy(Issue::getAssigneeEmail,Collectors.counting()));
+		
+		Map<String,Object>response= new HashMap<>();
+		response.put("workload", workload);
+		
+		return response;
+		
+		
+	}
+	
+	
+	public Map<String,Object>cumulativeFlow(Long sprintId){
+		
+		List<Issue>issues= issueRepo.findBySprintId(sprintId);
+		
+		Map<IssueStatus,Long>cfd= issues.stream().collect(Collectors.groupingBy(Issue:: getStatus,Collectors.counting()));
+		
+		
+		Map<String,Object>response= new HashMap<>();
+		
+		response.put("cumulativeFlow", cfd);
+		
+		return response;
+		
+	}
+}
+
+
+
+
+package com.TaskmanagementSystem.Controller;
+
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.TaskmanagementSystem.Service.ReportingService;
+
+@RestController
+@RequestMapping("/api/reports")
+public class ReportingController {
+	
+	
+	@Autowired
+	private ReportingService reportingService;
+	
+	
+	@GetMapping("/burnDown/{sprintId}")
+	public ResponseEntity<Map<String,Object>>burnDown(@PathVariable Long sprintId){
+		return ResponseEntity.ok(reportingService.burndown(sprintId));
+	}
+	
+	@GetMapping("/velocity/{projectId}")
+	public ResponseEntity<Map<String,Object>>velocity(@RequestParam Long projectId){
+		return ResponseEntity.ok(reportingService.velocity(projectId));
+	}
+	
+	@GetMapping("/sprintReport/{sprintId}")
+	public ResponseEntity<Map<String,Object>>sprintReport(@RequestParam Long sprintId){
+		return ResponseEntity.ok(reportingService.sprintRepot(sprintId));
+	}
+	
+	@GetMapping("/epicReport/{epicId}")
+	public ResponseEntity<Map<String,Object>>epicReport(@RequestParam Long epicId){
+		return ResponseEntity.ok(reportingService.epicReport(epicId));
+	}
+	
+	@GetMapping("/workLoadReport/{sprintId}")
+	public ResponseEntity<Map<String,Object>>workLoadReport(@RequestParam Long sprintId){
+		return ResponseEntity.ok(reportingService.workLoad(sprintId));
+	}
+	
+	@GetMapping("/cumultaive-flow/{sprintId}")
+	public ResponseEntity<Map<String,Object>>cumultaiveFlow(@PathVariable Long sprintId){
+		return ResponseEntity.ok(reportingService.cumulativeFlow(sprintId));
+	}
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+package com.TaskmanagementSystem.Service;
+
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.TaskmanagementSystem.Client.IssueClient;
+import com.TaskmanagementSystem.Enum.IssueStatus;
+
+
+
+@Service
+public class IntegrationService {
+
+	@Autowired
+	private IssueClient issueClient;
+	
+	
+	public void commitMessage(String msg,String author) {
+		
+		String regex = "([A-Z]+-\\d)";
+		
+		Matcher matcher = Pattern.compile(regex).matcher(msg);
+		
+		if(matcher.find()) {
+			Long issueId=Long.parseLong(matcher.group(1).split("-")[1]);
+			
+			issueClient.updateStatus(issueId, IssueStatus.DONE, author);
+			issueClient.addComment(issueId, author, "Close via comment:"+msg);
+		}
+	}
+	
+	
+	
+	public void handlePullRequest(String title,String author) {
+		
+		String regex = "([A-Z]+-\\d)";
+		Matcher matcher= Pattern.compile(regex).matcher(title);
+		
+		if(matcher.find()) {
+			
+			Long issueId= Long.parseLong(matcher.group(1).split("-")[1]);
+			
+			issueClient.updateStatus(issueId, IssueStatus.IN_PROGESS, author);
+			issueClient.addComment(issueId, author, "Pull Reuest opened:"+title);
+			
+		}
+	}
+}
+
+
+
+
+
+
+
+package com.TaskManagement1.Service;
+
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.TaskManagement1.Client.IssueClient;
+import com.TaskManagement1.Enum.IssueStatus;
+
+@Service
+public class IntegrationService {
+	
+	
+	@Autowired
+	private IssueClient issueclient;
+	
+	
+	public void handleCommitMessage(String commitMsg,String author) {
+		String regex = "([A-Z]+-\\d+)";
+		Matcher matcher= java.util.regex.Pattern.compile(regex).matcher(commitMsg);
+		
+		if(matcher.find()) {
+			String issueKey = matcher.group(1);
+			
+			Long issueId= Long.valueOf(issueKey.split("-")[1]);
+			
+			issueclient.updateStatus(issueId,IssueStatus.DONE, author);
+			issueclient.addCommit(issueId, author, "Automarically close by commit:"+commitMsg);
+			
+		}
+			}
+	
+	
+	public void handlePullRequest(String title,String author) {
+		
+		String regex = "([A-Z]+-\\d+)";
+		Matcher matcher= java.util.regex.Pattern.compile(regex).matcher(title);
+		
+		if(matcher.find()) {
+			String issueKey =matcher.group(1) ;
+			Long issueId=Long.valueOf(issueKey.split("-")[1]);
+			
+			issueclient.updateStatus(issueId,IssueStatus.IN_PROGRESS , issueKey);
+			issueclient.addCommit(issueId, author, "Pull Request opened:"+title);
+	
+	      }
+	}
+	
+	
+	
+	
+	public void processGithubEvent(String event,Map<String,Object>payload) {
+		
+		if(event.equals("PUSH")){
+
+			
+			Object commitObj  = payload.get("commits");
+			if(!(commitObj instanceof List)) {
+				System.out.println("No commits found");
+				return;
+			}
+			
+			List<?> commits= (List<?>)commitObj;
+			
+			for(Object obj :commits ) {
+				
+				if(!(obj instanceof Map) ) continue;
+				
+				Map<String,Object> c = (Map<String,Object>)obj;
+				
+				String msg = (String) c.get("message");
+				
+				Map<String,Object> authorMap = (Map<String,Object>) c.get("author");
+				String author = authorMap !=null ?(String)authorMap.get("name"): "Unknown";
+				
+				extractIssueKeyAndUpdate(msg,author);
+			}
+		}
+		
+		else if("Pull_Request".equals(event)) {
+			Object prObj= payload.get("Pull_Request");
+			
+			if(!(prObj instanceof Map) ) {
+				System.out.println("No pull_request found in payload");
+				return;
+			}
+			
+			Map<String,Object> pr =(Map<String,Object>)prObj;
+			String title = (String)pr.get("title");
+			
+			
+			Map<String,Object>userMap= (Map<String,Object>)pr.getOrDefault("user",Map.class);
+			
+			String author = (String)userMap.getOrDefault("login", "Unknown");
+			
+			extractIssueKeyandMoveInprogress(title,author);
+			
+		}
+		
+		
+	}
+	
+	
+	
+	private void extractIssueKeyAndUpdate(String commitMsg,String user) {
+		
+		String regex = "([A-Z]+-\\d+)";
+		Matcher m = Pattern.compile(regex).matcher(commitMsg);
+		
+		
+		if(m.find()) {
+			Long issueId = Long.parseLong(m.group(1).split("_")[1]);
+			
+			issueclient.updateStatus(issueId, IssueStatus.DONE, user);
+			issueclient.addCommit(issueId, user, "Auto_closed via commit"+commitMsg);
+			
+		}
+	}
+
+	
+	private void extractIssueKeyandMoveInprogress(String title, String user) {
+		
+		String regex = "([A-Z]+-\\d+)";
+		Matcher m = Pattern.compile(regex).matcher(title);
+		
+		if(m.find()) {
+			
+			Long issueId= Long.parseLong(m.group(1).split("_")[1]);
+			issueclient.updateStatus(issueId, IssueStatus.IN_PROGRESS, user);
+			
+		}
+	}
+	
+	
+	public void processJenkinsEvent(Map<String,Object> body) {
+		 
+		String jobName = (String)body.get("name");
+		String result = (String)body.get("result");
+		String log = (String)body.get("log");
+		
+		Matcher m = Pattern.compile("([A-Z]+-\\d+)").matcher(jobName);
+		
+		if(m.find()) {
+			Long issueId = Long.parseLong(m.group(1).split("_")[1]);
+			
+			if(result.equals("FAILURE")) {
+				issueclient.addCommit(issueId, "Jenkins", "Build Faied\n''''\n"+log+"\n''''");
+				
+			}
+		}
+	}
+	
+	public void proceesDockerEvent(Map<String,Object>payload) {
+		
+		String status = (String) payload.get("status");
+	    String image =(String) payload.get("from");
+	    
+	    
+	    Map<String,Object> actor=(Map<String,Object>) payload.get("Actor");
+	    Map<String,Object> attributes=actor !=null? (Map<String,Object>)actor.get("Attribute"):null;
+	    
+	    String containerName=attributes !=null? (String)attributes.get("Name"):"";
+	    String imageName=attributes !=null? (String)attributes.get("image"):image;
+	    
+	    String issueKey=extractIssueKey(containerName+""+imageName);
+	    
+	    
+	    if(issueKey == null) {
+	    	System.out.println("No issue key found in docker payload");
+	    	return;
+	    }
+	    
+	    Long issueId = Long.parseLong(issueKey.split("-")[1]);
+	    
+	    switch(status.toLowerCase()) {
+	    
+	    case "start":
+	    	
+	    	issueclient.updateStatus(issueId, IssueStatus.DEPLOYMENT, "Docker");
+	    	issueclient.addCommit(issueId, "Docker", "Container started |Image:" + imageName);
+	    	
+	    	break;
+	    	
+	    case "die":
+	    	issueclient.updateStatus(issueId,IssueStatus.BLOCKS , "Docker");
+	    	issueclient.addCommit(issueId, "Docker", "Container creashed|Image:"+imageName);
+	    	
+	    	break;
+	    	
+	    	
+	    case "pull"	:
+	    	issueclient.addCommit(issueId, "Docker", "Image pulled:"+imageName);
+	    	break;
+	    	
+	    case "build":
+	    	
+	    	issueclient.addCommit(issueId, "docker", "Docker image build :"+imageName);
+	    	break;
+	    	
+	   
+	    	default:
+	    		
+	    		issueclient.addCommit(issueId, "Docker", "Docker Event:" +status+"|Image"+imageName);
+	    }
+	}
+	
+	private String extractIssueKey(String text) {
+		if(text == null) return null;
+		
+		Matcher matcher = Pattern.compile("[A-Z]+-\\d+").matcher(text);
+		if(matcher.find()) {
+			return matcher.group(1);
+		}
+		
+		return null;
+	}
+}
+
+
+
+package com.TaskManagement1.Conteller;
+
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.TaskManagement1.Service.IntegrationService;
+
+@RestController
+@RequestMapping("/api/integrations")
+public class IntegrationController {
+	
+	@Autowired
+	private IntegrationService integrationService;
+	
+	
+	@PostMapping("/github")
+	public ResponseEntity<?>processGithubEvent(@RequestHeader("GitHub_Event") String event
+			,@RequestBody Map<String,Object>payload){
+		
+		System.out.println("GitHUb Event Received:" +event);
+		integrationService.processGithubEvent(event.toUpperCase(), payload);
+		return ResponseEntity.ok("GitHUb Event Processed successfully");
+	}
+	
+	
+	@PostMapping("/jenkins")
+	public ResponseEntity<?>processJenkinsEvent(@RequestBody Map<String,Object>payload){
+		
+		System.out.println("Jenkins Event Received");
+		integrationService.processJenkinsEvent(payload);
+		return ResponseEntity.ok("Jenkins Event Processed Successfully");
+	}
+	
+	@PostMapping("/docker")
+	public ResponseEntity<?>processDockerEvent(@RequestBody Map<String,Object>payload){
+		System.out.println("Doker Event Received");
+		integrationService.proceesDockerEvent(payload);
+		return ResponseEntity.ok("Docker Event Processed Sucessfully");
+	}
+	
+	@PostMapping("/commit")
+	public ResponseEntity<?>handleCommit(@RequestParam String message,@RequestParam String author){
+		integrationService.handleCommitMessage(message, author);
+		return ResponseEntity.ok("Commit proceesed");
+	}
+	
+	@PostMapping(".pullRequest")
+	public ResponseEntity<?>handlePR(@RequestParam String title,@RequestParam String author){
+		integrationService.handlePullRequest(title, author);
+		return ResponseEntity.ok("PR Processed");
+		
+	}
+	
+}
+
+
+
+package com.TaskManagement1.Client;
+
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import com.TaskManagement1.Enum.IssueStatus;
+
+@FeignClient(name="issue_service",url="${issue_service.url}")
+public interface IssueClient {
+	
+	@PutMapping("/{id}/status")
+	void updateStatus(@PathVariable Long id,@RequestParam IssueStatus status ,@RequestParam String performedBy);
+	
+	@PostMapping("/{id}/commit")
+	void addCommit(@PathVariable Long id,@RequestParam String author,@RequestParam String body);
+
+}
